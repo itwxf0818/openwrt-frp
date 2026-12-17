@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=frp
 PKG_VERSION:=0.72.1
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/fatedier/frp/tar.gz/v$(PKG_VERSION)?
@@ -89,6 +89,9 @@ define Package/frp/install
 	$(INSTALL_DATA) ./files/$(2)-master.sh $(1)/usr/libexec/$(2)-master.sh
 	$(INSTALL_DATA) ./files/frp-service.sh $(1)/usr/libexec/$(2)-service.sh
 	$(INSTALL_BIN) ./files/$(2).init $(1)/etc/init.d/$(2)
+	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) ./files/luci-switch.sh $(1)/etc/uci-defaults/99-$(2)-luci-switch
+	$(SED) 's/@SERVICE@/$(2)/g' $(1)/etc/uci-defaults/99-$(2)-luci-switch
 	$(INSTALL_CONF) ./files/$(2).config $(1)/etc/config/$(2)
 	$(INSTALL_CONF) ./files/$(2).toml $(1)/etc/frp/$(2).toml
 endef

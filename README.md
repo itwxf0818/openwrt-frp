@@ -40,6 +40,10 @@ bash ./feeds/frp_custom/scripts/install-feed.sh
 
 ## 配置
 
+在 FRP 客户端或服务器的「启动设置」中勾选「启用」，保存并应用。首次使用请先填写实际地址和令牌。新装默认关闭，旧配置未设置启用项时沿用原来的开启行为。
+
+ImmortalWrt master 已自带开关。25.12 旧页面在安装本包或新固件首次启动时补齐开关，请先装好对应的 LuCI 插件。若后续单独升级旧版 LuCI 覆盖了页面，重新安装对应的 frpc 或 frps 包并强制刷新浏览器即可。
+
 当前 ImmortalWrt master 的常用设置继续在原 LuCI 页面填写。已有完整 INI 文件或旧版 INI 附加配置，按[配置说明](docs/CONFIGURATION.md)选择对应模式。
 
 本仓库提供编译用的源码 feed 和 Releases 安装包，不附带新的 LuCI 页面。
