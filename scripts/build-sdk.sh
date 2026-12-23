@@ -4,6 +4,9 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 distribution=${1:?distribution required}
 target=${2:?target required}
+# libffi uses an exported TARGET as its build subdirectory. The workflow's
+# board name (x86/64) must not override the compiler's target triplet.
+unset TARGET
 release=${3:-snapshot}
 mkdir -p "$repo/work/sdk-download" "$repo/work/sdk" "$repo/dist"
 # Only expose package inputs to the feed scanner. Linking the whole repository
