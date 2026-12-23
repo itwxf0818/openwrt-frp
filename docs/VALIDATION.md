@@ -1,10 +1,10 @@
 # 验证记录
 
-验证日期：2026-09-17。本文记录本地验证与 SDK 集成测试结果。后续提交的构建状态见 [GitHub Actions](https://github.com/itwxf0818/openwrt-frp/actions/workflows/build.yml)。
+## 新版 LuCI 构建验证
 
-## 当前构建范围（2026-11-07）
+[GitHub Actions #39](https://github.com/itwxf0818/openwrt-frp/actions/runs/51234882963) 在 ImmortalWrt 25.12.2 和 snapshot 的 x86/64 SDK 上构建通过，检查了 frpc、frps、两个 LuCI 插件及简体中文语言包。自动测试还覆盖了启用开关、UCI 写权限、首次切换源时保留编译选项，以及 INI 和 TOML 隧道连接。
 
-CI 保留 ImmortalWrt snapshot x86/64 和 ImmortalWrt 25.12.2 x86/64。发布包仅提供后者的 x86_64 FRPC / FRPS。下方多架构记录描述历史验证范围。
+新版 LuCI 的实机操作尚待验证。下方实机反馈针对早期版本。
 
 ## 实机升级反馈
 

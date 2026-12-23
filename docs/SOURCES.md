@@ -17,9 +17,13 @@ SHA256：`1dd367d6d822a7fce1d3012fce0a6e778bc90c454e2c7baa0eb1e6de6054c61b`
 上述 master、latest、snapshot 链接会变化。固定的 FRP tag/hash 和每次 CI 保存的来源记录才对应具体构建。
 ## INI / LuCI 兼容基准
 
-### 当前 master 适配（r3）
+### LuCI 页面
 
-`frp/files/frpc-master.sh` 和 `frp/files/frps-master.sh` 来自 ImmortalWrt packages 提交 `8509f551edb7beb4a6324afca4d84b2bea404b66` 的 `net/frp/files/*.init`。原始文件路径与 SHA256 记录在 [master-source.json](../frp/files/master-source.json)。该官方软件包声明 Apache-2.0 许可证。本包不修改 FRP 上游源码，也不替换 LuCI 页面。
+[客户端](https://github.com/immortalwrt/luci/tree/master/applications/luci-app-frpc)和[服务端](https://github.com/immortalwrt/luci/tree/master/applications/luci-app-frps)来自 ImmortalWrt master。同步范围包括页面脚本、菜单、访问权限和简体中文翻译。[来源提交](../scripts/luci-revision)记录最近一次同步所用的上游版本。打包时使用固件自身的 `feeds/luci/luci.mk`。为兼容旧配置，缺少 `enabled` 字段时开关默认显示为开启。
+
+### TOML 生成脚本
+
+`frp/files/frpc-master.sh` 和 `frp/files/frps-master.sh` 来自 ImmortalWrt packages 提交 `8509f551edb7beb4a6324afca4d84b2bea404b66` 的 `net/frp/files/*.init`。原始文件路径与 SHA256 记录在 [master-source.json](../frp/files/master-source.json)。该官方软件包声明 Apache-2.0 许可证。
 
 本地适配限定为：将启动入口改名以接入模式选择；按目标配置路径创建运行目录；保持 `instance1`；启动前使用同一环境校验生成的 TOML；附加配置失败时阻止启动；使用追加方式保留多个配置文件的监视项；服务端在缺少 `tls_force` 时兼容旧 `tls_only`。字段映射与 TOML 生成主要沿用官方实现，相关 ShellCheck 例外只保留上游 ASCII 布尔转换、重定向及回调风格。
 
@@ -27,7 +31,7 @@ SHA256：`1dd367d6d822a7fce1d3012fce0a6e778bc90c454e2c7baa0eb1e6de6054c61b`
 
 ### 历史 INI 基准
 
-核对于 2026-09-17。本包以旧官方 `init` / `conf` UCI 结构实现兼容，不修改 FRP 上游解析器，也不捆绑 LuCI。
+核对于 2026-09-17。本包以旧官方 `init` / `conf` UCI 结构实现兼容，不修改 FRP 上游解析器。
 
 - [ImmortalWrt 25.12 LuCI](https://github.com/immortalwrt/luci/blob/openwrt-25.12/applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js) 与 [启动脚本](https://github.com/immortalwrt/packages/blob/openwrt-25.12/net/frp/files/frpc.init)：本次兼容基准，仍生成 INI；frpc/frps 启动脚本分别与核对时的 23.05 文件完全一致。
 

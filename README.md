@@ -3,19 +3,15 @@
 [![Build and validate](https://github.com/itwxf0818/openwrt-frp/actions/workflows/build.yml/badge.svg)](https://github.com/itwxf0818/openwrt-frp/actions/workflows/build.yml)
 [![最新发布版本](https://img.shields.io/github/v/release/itwxf0818/openwrt-frp?label=FRP&color=blue)](https://github.com/itwxf0818/openwrt-frp/releases/latest)
 
-用于编译固件时更新内置的 `frpc` / `frps`，自动跟踪 [FRP 官方稳定版](https://github.com/fatedier/frp/releases/latest)。
+一个 feed 同时提供 **frpc、frps 和新版中文 LuCI**。编译 ImmortalWrt 25.12 时，可单独使用来自 ImmortalWrt master 的 FRP 页面，保留固件其余 LuCI 插件的原有分支。
 
-同一源提供 ImmortalWrt master 的新版 LuCI 客户端、服务端和简体中文翻译。支持 TOML，保留 INI 兼容模式。
+客户端和服务端都有独立的「启用服务」开关。默认使用 TOML，旧 INI 配置可通过[兼容模式](docs/CONFIGURATION.md)继续使用。
 
-已验证 ImmortalWrt 25.12-SNAPSHOT x86/64 实机升级，服务端显示 FRPC **在线**。[验证范围](docs/VALIDATION.md)
+## 编译固件
 
-## 使用
+**1. 添加源**　已添加 `frp_custom` 的用户从第 2 步开始。
 
-在固件源码根目录操作。
-
-**1. 添加源**
-
-在 `feeds.conf.default` 中，把这一行放在官方 `packages` 和 `luci` 源之前；如果使用 `feeds.conf`，则修改该文件。
+在固件源码根目录编辑 `feeds.conf.default`（若已有 `feeds.conf`，请编辑该文件），将下面这行放在官方 `packages` 和 `luci` 源之前，保留这两个源。
 
 ```text
 src-git frp_custom https://github.com/itwxf0818/openwrt-frp.git;main
@@ -28,53 +24,41 @@ src-git frp_custom https://github.com/itwxf0818/openwrt-frp.git;main
 ./scripts/feeds install -a
 ```
 
-已有编译目录首次切换新版页面时执行一次（包括之前已使用本源的用户），保留原编译选项：
+**已有编译目录首次切换新版 LuCI** 时，再执行一次下面的命令。即使之前已用本源编译 FRP，也需要这一步。脚本会切换程序和页面的来源，并保留原有编译选项。
 
 ```sh
 bash ./feeds/frp_custom/scripts/install-feed.sh
 ```
 
-**3. 照常编译固件**
+**3. 编译固件**　已选好插件的用户按原流程编译即可。首次使用时，在 `make menuconfig` 的 **LuCI → Applications** 中按需选择 `luci-app-frpc`（客户端）或 `luci-app-frps`（服务端），并在 **LuCI → Translations** 中选择简体中文。
 
-已选 `luci-app-frpc` 或 `luci-app-frps` 的可直接编译。首次使用在 LuCI → Applications 选择对应插件，中文界面选择简体中文。后续更新 feeds 即可获取本源的新版本。
+## 启用服务
 
-## 配置
+进入 **服务 → frp → 客户端或服务器**，填写地址、端口和认证信息，再到 **启动设置 → 启用服务** 勾选并保存应用。
 
-在 FRP 客户端或服务器的「启动设置」中勾选「启用」，保存并应用。首次使用请先填写实际地址和令牌。新装默认关闭，旧配置未设置启用项时沿用原来的开启行为。
-
-新版页面位于「服务 → frp」，客户端与服务端可分别启用。新装默认关闭。旧配置未设置 `enabled` 时按原启动脚本显示为开启，已有的开关值优先。升级前备份配置，旧 INI 附加配置参见[配置说明](docs/CONFIGURATION.md)。
-
-新版页面随源码 feed 编译。Releases 的 frpc / frps 安装包只提供程序，单独升级程序不会替换页面。
+新装默认关闭。升级时沿用已保存的开关状态。旧版 `init` 配置缺少 `enabled` 字段时，页面和启动脚本均按开启处理。升级前请备份配置。
 
 ## 安装包下载
 
-[Releases](https://github.com/itwxf0818/openwrt-frp/releases) 按 `v上游版本-软件包修订` 命名，例如 `v0.71.0-3`。旧的 `v0.71.0-r3` 保留为历史源码发布。
+[最新 Release](https://github.com/itwxf0818/openwrt-frp/releases/latest) 提供用 ImmortalWrt 25.12.2 SDK 构建的 x86_64 客户端和服务端 APK。**要使用完整新版 LuCI，请按上面的步骤编译固件。** 单独安装程序 APK 会沿用设备上的 LuCI 页面。
 
-安装包使用 **ImmortalWrt 25.12.2 SDK** 构建，提供 x86_64 的 frpc / frps：
+<details>
+<summary>在 ImmortalWrt 25.12.2 x86_64 上安装 APK</summary>
 
-| 软件包架构 | 构建目标 |
-| --- | --- |
-| `x86_64` | x86/64 |
-
-文件名示例：`frpc_0.71.0-r3_x86_64.apk`。先在设备执行 `apk --print-arch` 核对软件包架构，同时确认固件系列匹配。APK 不能用于 opkg/IPK 系统；不要改后缀或强制安装。其他固件继续通过 feed 编译。
-
-升级前备份配置，并阅读[旧 LuCI / INI 配置说明](docs/CONFIGURATION.md)。新装默认关闭，需先配置。安装包由 SDK 构建验证；目前实机反馈覆盖 x86_64。每次发布附 `SHA256SUMS` 与构建来源记录。
-
-直接安装示例（ImmortalWrt 25.12.2、x86_64）：从同一 Release 下载客户端 APK、`frp_x86_64.pem` 公钥及 `SHA256SUMS`。核对所下载文件的 SHA256 并确认信任本项目后，将文件上传到路由器，在所在目录执行：
+先用 `apk --print-arch` 确认架构。下载同一 Release 中需要的 APK、`frp_x86_64.pem` 和 `SHA256SUMS`，核对文件校验值并确认信任签名公钥。将文件上传至路由器的空目录，在该目录执行以下命令。客户端示例如下，安装服务端时将 `frpc_` 换成 `frps_`。
 
 ```sh
 cp frp_x86_64.pem /etc/apk/keys/
-apk add ./frpc_0.71.0-r3_x86_64.apk
+apk add ./frpc_*_x86_64.apk
 ```
 
-文件名随版本变化。服务端对应 `frps`；不要跳过依赖或签名检查。
+</details>
 
 ## 自动更新
 
-每天北京时间 **07:00** 检查 FRP 正式版和 [ImmortalWrt LuCI](https://github.com/immortalwrt/luci/tree/master/applications) 的两个 FRP 插件。仅页面、菜单、权限或简体中文翻译变化时，验证后只更新 feed，保留 FRP 发布版本。[LuCI 来源提交](scripts/luci-revision)。发现 FRP 新版后，更新版本和源码校验值，测试及两组 ImmortalWrt x86/64 SDK 构建全部通过后自动提交，并发布到 [Releases](https://github.com/itwxf0818/openwrt-frp/releases)，例如 `v0.71.1-1`。
+GitHub Actions 计划每天北京时间 **07:00** 检查两个上游，实际运行时间可能延迟。更新通过测试和两套 SDK 构建验证后自动提交。
 
-通常在下次定时检查后，加上构建时间完成更新；GitHub 调度或下载可能延迟。验证失败时不提交、不发布。也可在 Actions → Update FRP → Run workflow 手动检查。Releases 提供源码及通过验证的安装包；路由器不会自动升级。
+- [FRP 官方稳定版](https://github.com/fatedier/frp/releases/latest) 更新时，同步版本和校验值，并发布程序安装包。
+- [ImmortalWrt LuCI](https://github.com/immortalwrt/luci/tree/master/applications) 单独更新时，同步 FRP 页面、菜单、权限和简体中文翻译。更新随 feed 提供，FRP 版本号保持原值。
 
-若提交成功但 Release 发布失败，可在对应运行页面选择 Re-run failed jobs 重试；默认分支已发生其他变更时会停止，需人工核对。
-
-[构建状态](https://github.com/itwxf0818/openwrt-frp/actions) · [验证记录](docs/VALIDATION.md) · [源码与兼容基准](docs/SOURCES.md)
+[手动检查更新](https://github.com/itwxf0818/openwrt-frp/actions/workflows/update-frp.yml) · [配置说明](docs/CONFIGURATION.md) · [验证记录](docs/VALIDATION.md) · [源码来源](docs/SOURCES.md)
