@@ -18,7 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      changed: ${{ steps.upstream.outputs.changed }}
+      changed: ${{ steps.upstream.outputs.changed == 'true' || steps.luci.outputs.changed == 'true' }}
+      release: ${{ steps.upstream.outputs.changed }}
       version: ${{ steps.upstream.outputs.version }}
       base: ${{ steps.base.outputs.sha }}
     steps:
@@ -31,11 +32,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/upstream.py
-      - if: steps.upstream.outputs.changed == 'true'
+      - id: luci
+        run: |
+          git clone --depth 1 --branch master --no-checkout https://github.com/immortalwrt/luci.git work/luci
+          python3 scripts/sync-luci.py work/luci
+          if ! git diff --quiet -- luci-app-frpc luci-app-frps scripts/luci-revision; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.upstream.outputs.changed == 'true' || steps.luci.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: candidate
-          path: frp/Makefile
+          path: |
+            frp/Makefile
+            luci-app-frpc
+            luci-app-frps
+            scripts/luci-revision
           retention-days: 7
 
   validate:
@@ -62,7 +74,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: candidate
-          path: frp
+          path: .
       - name: Commit only after every validation passed
         env:
           VERSION: ${{ needs.check.outputs.version }}
@@ -75,8 +87,8 @@ jobs:
           if test "$(git rev-parse FETCH_HEAD)" = "$BASE"; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add frp/Makefile
-            git commit -m "chore: update FRP to $VERSION"
+            git add frp/Makefile luci-app-frpc luci-app-frps scripts/luci-revision
+            git commit -m "chore: sync FRP $VERSION and ImmortalWrt LuCI"
             git push origin "HEAD:refs/heads/$BRANCH"
           else
             # A retry may follow a successful push but failed release request.
@@ -84,19 +96,22 @@ jobs:
             if ! test "$(git rev-parse FETCH_HEAD^)" = "$BASE" || ! git diff --quiet FETCH_HEAD -- .; then
               echo 'Default branch changed during validation. Rerun Update FRP.'; exit 1
             fi
-            git add frp/Makefile
+            git add frp/Makefile luci-app-frpc luci-app-frps scripts/luci-revision
             git checkout --detach FETCH_HEAD
           fi
       - uses: actions/download-artifact@v8
+        if: needs.check.outputs.release == 'true'
         with:
           pattern: frp-packages-*
           path: work/release-input
       - name: Publish validated packages
+        if: needs.check.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: bash scripts/publish-release.sh work/release-input
       - name: Record the published version
+        if: needs.check.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

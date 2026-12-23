@@ -21,10 +21,10 @@ scan() {
         xargs grep -aHE 'call (Build/DefaultTargets|BuildPackage|KernelPackage)' |
         sed -e "s#^$directory/##" -e 's#/Makefile:.*##' | uniq
 }
-actual=$(scan feeds/frp_custom)
-[[ "$actual" == frp ]] || { printf 'Invalid feed package discovery: %s\n' "$actual" >&2; exit 1; }
-[[ -f "feeds/frp_custom/$actual/files/frpc.init" ]]
-[[ -f "feeds/frp_custom/$actual/files/frps.init" ]]
+actual=$(scan feeds/frp_custom | sort)
+[[ "$actual" == $'frp\nluci-app-frpc\nluci-app-frps' ]] || { printf 'Invalid feed package discovery: %s\n' "$actual" >&2; exit 1; }
+[[ -f "feeds/frp_custom/frp/files/frpc.init" ]]
+[[ -f "feeds/frp_custom/frp/files/frps.init" ]]
 # Show that the former root-level layout fails this same discovery rule.
 mkdir -p feeds/broken
 cp feeds/frp_custom/frp/Makefile feeds/broken/Makefile

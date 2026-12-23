@@ -9,7 +9,7 @@ mkdir -p "$repo/work/sdk-download" "$repo/work/sdk" "$repo/dist"
 # Only expose package inputs to the feed scanner. Linking the whole repository
 # would make work/sdk/feeds/frp_custom point back into its own parent tree.
 feed_root=$(mktemp -d "$repo/work/frp-feed.XXXXXX")
-cp -R "$repo/frp" "$feed_root/frp"
+cp -R "$repo/frp" "$repo/luci-app-frpc" "$repo/luci-app-frps" "$feed_root/"
 python3 "$repo/scripts/download-sdk.py" "$distribution" "$target" "$repo/work/sdk-download" --release "$release"
 archives=("$repo"/work/sdk-download/*-sdk-*.tar.*)
 [[ ${#archives[@]} == 1 ]]
@@ -50,12 +50,23 @@ CONFIG_ALL_KMODS=n
 CONFIG_ALL=n
 CONFIG_PACKAGE_frpc=m
 CONFIG_PACKAGE_frps=m
+CONFIG_LUCI_LANG_zh_Hans=y
+CONFIG_PACKAGE_luci-app-frpc=m
+CONFIG_PACKAGE_luci-app-frps=m
+CONFIG_PACKAGE_luci-i18n-frpc-zh-cn=m
+CONFIG_PACKAGE_luci-i18n-frps-zh-cn=m
 EOF
 make defconfig
 grep -qx 'CONFIG_PACKAGE_frpc=m' .config
 grep -qx 'CONFIG_PACKAGE_frps=m' .config
 make package/feeds/frp_custom/frp/download V=s
 make package/feeds/frp_custom/frp/compile -j2 V=s
+for service in frpc frps; do
+    make "package/feeds/frp_custom/luci-app-$service/compile" -j2 V=s
+    for pkg in "luci-app-$service" "luci-i18n-$service-zh-cn"; do
+        find bin/packages -name "$pkg-*.apk" -print -quit | grep -q .
+    done
+done
 cp .config "$repo/dist/sdk.config"
 cp "$feed_config" "$repo/dist/feeds.conf.used"
 cp "$repo/work/sdk-download/sdk-provenance.json" "$repo/dist/"
